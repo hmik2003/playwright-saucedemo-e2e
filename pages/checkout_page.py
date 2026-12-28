@@ -1,5 +1,7 @@
 from playwright.sync_api import Page
 
+from pages.typing import fill_until_it_stays
+
 
 class CheckoutPage:
     def __init__(self, page: Page):
@@ -20,6 +22,6 @@ class CheckoutPage:
         self.page.goto("/checkout-step-one.html")
 
     def fill(self, first_name: str = "Sana", last_name: str = "Tariq", postal_code: str = "44000") -> None:
-        self.first_name.fill(first_name)
+        fill_until_it_stays(self.first_name, first_name)
         self.last_name.fill(last_name)
         self.postal_code.fill(postal_code)

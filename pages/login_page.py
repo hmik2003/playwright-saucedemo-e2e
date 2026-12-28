@@ -1,5 +1,7 @@
 from playwright.sync_api import Page
 
+from pages.typing import fill_until_it_stays
+
 
 class LoginPage:
     def __init__(self, page: Page):
@@ -13,6 +15,6 @@ class LoginPage:
         self.page.goto("/")
 
     def sign_in(self, username: str, password: str) -> None:
-        self.username.fill(username)
+        fill_until_it_stays(self.username, username)
         self.password.fill(password)
         self.submit.click()
