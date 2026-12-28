@@ -32,7 +32,8 @@ def test_the_detail_page_shows_the_same_product(page, products):
     products.open()
     description = products.item("Sauce Labs Onesie").get_by_test_id("inventory-item-desc").inner_text()
     products.names.get_by_text("Sauce Labs Onesie").click()
-    expect(products.names).to_have_text("Sauce Labs Onesie")
+    # A list waits until the page shows exactly one product
+    expect(products.names).to_have_text(["Sauce Labs Onesie"])
     expect(products.prices).to_have_text("$7.99")
     expect(page.get_by_test_id("inventory-item-desc")).to_have_text(description)
 
@@ -40,6 +41,7 @@ def test_the_detail_page_shows_the_same_product(page, products):
 def test_a_product_added_on_its_detail_page_is_in_the_cart(page, products, cart):
     products.open()
     products.names.get_by_text("Sauce Labs Backpack").click()
+    expect(products.names).to_have_text(["Sauce Labs Backpack"])
     page.get_by_role("button", name="Add to cart").click()
     products.cart_link.click()
     expect(cart.names).to_have_text(["Sauce Labs Backpack"])
