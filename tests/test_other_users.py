@@ -30,10 +30,15 @@ def for_every_user(check: str):
 
 
 @pytest.fixture(autouse=True)
-def _short_wait(page, sign_in, user):
+def _waiting_time(page, sign_in, user):
     sign_in(user)
-    # A click on a broken button never works, so waiting longer only makes the run slower
-    page.set_default_timeout(6_000)
+    # performance_glitch_user is slow on purpose and gets more time. For users with known bugs,
+    # a longer wait would only make the run slower: a click on a broken button never works.
+    seconds = 5 if user in KNOWN_BUGS else 20
+    page.set_default_timeout(seconds * 1000)
+    expect.set_options(timeout=seconds * 1000)
+    yield
+    expect.set_options(timeout=5_000)
 
 
 @for_every_user("pictures")
