@@ -1,0 +1,68 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '0 4 * * *' # every day at 09:00 in Islamabad
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Chromium, id: chromium, browser: chromium }
+          - { name: Firefox, id: firefox, browser: firefox }
+          - { name: WebKit (Safari), id: webkit, browser: webkit }
+          - { name: Phone, id: phone, browser: chromium, options: '--device "Pixel 7"' }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: '3.13', cache: pip }
+      - run: pip install -r requirements.txt
+      - run: ruff check . && ruff format --check .
+      - run: playwright install --with-deps ${{ matrix.browser }}
+      - run: >
+          pytest -v -n 3 --browser ${{ matrix.browser }} ${{ matrix.options }}
+          --junitxml=site/${{ matrix.id }}.xml --html=site/${{ matrix.id }}.html --self-contained-html
+      - uses: actions/upload-artifact@v5
+        if: ${{ !cancelled() }}
+        with: { name: 'site-${{ matrix.id }}', path: site }
+      - uses: actions/upload-artifact@v5
+        if: failure()
+        with: { name: 'traces-${{ matrix.id }}', path: test-results }
+
+  report:
+    name: Publish report
+    needs: test
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with: { path: site, pattern: site-*, merge-multiple: true }
+      - run: python3 scripts/report.py site
+      - uses: actions/upload-pages-artifact@v4
+        with: { path: site }
+      - id: pages
+        uses: actions/deploy-pages@v4
