@@ -1,32 +1,45 @@
-from fixtures.test_data import PRODUCTS
+import pytest
+from playwright.sync_api import expect
+
+pytestmark = pytest.mark.usefixtures("signed_in")
 
 
-class TestCart:
-    def test_add_single_product(self, authenticated_inventory, cart_page):
-        authenticated_inventory.add_product_to_cart(PRODUCTS["backpack"])
-        authenticated_inventory.expect_cart_badge_count(1)
-        authenticated_inventory.open_cart()
-        cart_page.expect_loaded()
-        cart_page.expect_product_in_cart(PRODUCTS["backpack"])
+def test_the_badge_counts_up_and_down(products):
+    products.open()
+    expect(products.cart_badge).to_have_count(0)
+    products.add("Sauce Labs Backpack", "Sauce Labs Onesie")
+    expect(products.cart_badge).to_have_text("2")
+    products.remove("Sauce Labs Backpack")
+    expect(products.cart_badge).to_have_text("1")
+    products.remove("Sauce Labs Onesie")
+    expect(products.cart_badge).to_have_count(0)
 
-    def test_add_multiple_products(self, authenticated_inventory, cart_page):
-        authenticated_inventory.add_product_to_cart(PRODUCTS["backpack"])
-        authenticated_inventory.add_product_to_cart(PRODUCTS["bike_light"])
-        authenticated_inventory.add_product_to_cart(PRODUCTS["bolt_tshirt"])
-        authenticated_inventory.expect_cart_badge_count(3)
-        authenticated_inventory.open_cart()
-        cart_page.expect_item_count(3)
 
-    def test_remove_product(self, authenticated_inventory, cart_page):
-        authenticated_inventory.add_product_to_cart(PRODUCTS["backpack"])
-        authenticated_inventory.add_product_to_cart(PRODUCTS["bike_light"])
-        authenticated_inventory.open_cart()
-        cart_page.remove_product(PRODUCTS["backpack"])
-        cart_page.expect_item_count(1)
-        cart_page.expect_product_in_cart(PRODUCTS["bike_light"])
+def test_the_cart_lists_what_was_added(products, cart):
+    products.open()
+    products.add("Sauce Labs Fleece Jacket", "Sauce Labs Bike Light")
+    products.cart_link.click()
+    expect(cart.names).to_have_text(["Sauce Labs Fleece Jacket", "Sauce Labs Bike Light"])
 
-    def test_continue_shopping(self, authenticated_inventory, cart_page, inventory_page):
-        authenticated_inventory.add_product_to_cart(PRODUCTS["fleece_jacket"])
-        authenticated_inventory.open_cart()
-        cart_page.continue_shopping()
-        inventory_page.expect_loaded()
+
+def test_removing_one_product_keeps_the_other(has_in_cart, products, cart):
+    has_in_cart("Sauce Labs Backpack", "Sauce Labs Onesie")
+    cart.open()
+    cart.remove("Sauce Labs Backpack")
+    expect(cart.names).to_have_text(["Sauce Labs Onesie"])
+    expect(products.cart_badge).to_have_text("1")
+
+
+def test_the_cart_survives_a_reload(page, has_in_cart, cart):
+    has_in_cart("Sauce Labs Backpack")
+    cart.open()
+    page.reload()
+    expect(cart.names).to_have_text(["Sauce Labs Backpack"])
+
+
+def test_continue_shopping_keeps_the_cart(has_in_cart, products, cart):
+    has_in_cart("Sauce Labs Backpack")
+    cart.open()
+    cart.continue_shopping.click()
+    expect(products.title).to_have_text("Products")
+    expect(products.item("Sauce Labs Backpack").get_by_role("button", name="Remove")).to_be_visible()

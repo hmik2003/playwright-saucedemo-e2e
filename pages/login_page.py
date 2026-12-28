@@ -1,21 +1,18 @@
-from playwright.sync_api import Page, expect
-
-from pages.base_page import BasePage
+from playwright.sync_api import Page
 
 
-class LoginPage(BasePage):
+class LoginPage:
     def __init__(self, page: Page):
-        super().__init__(page)
-        self.username_input = page.locator('[data-test="username"]')
-        self.password_input = page.locator('[data-test="password"]')
-        self.login_button = page.locator('[data-test="login-button"]')
-        self.error_message = page.locator('[data-test="error"]')
+        self.page = page
+        self.username = page.get_by_placeholder("Username")
+        self.password = page.get_by_placeholder("Password")
+        self.submit = page.get_by_role("button", name="Login")
+        self.error = page.get_by_test_id("error")
 
-    def login(self, username: str, password: str) -> None:
-        self.username_input.fill(username)
-        self.password_input.fill(password)
-        self.login_button.click()
+    def open(self) -> None:
+        self.page.goto("/")
 
-    def expect_error_message(self, message: str) -> None:
-        expect(self.error_message).to_be_visible()
-        expect(self.error_message).to_contain_text(message)
+    def sign_in(self, username: str, password: str) -> None:
+        self.username.fill(username)
+        self.password.fill(password)
+        self.submit.click()
