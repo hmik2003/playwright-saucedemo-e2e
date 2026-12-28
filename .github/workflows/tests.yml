@@ -40,10 +40,10 @@ jobs:
           --junitxml=site/${{ matrix.id }}.xml --html=site/${{ matrix.id }}.html --self-contained-html
       - uses: actions/upload-artifact@v5
         if: ${{ !cancelled() }}
-        with: { name: site-${{ matrix.id }}, path: site }
+        with: { name: 'site-${{ matrix.id }}', path: site }
       - uses: actions/upload-artifact@v5
         if: failure()
-        with: { name: traces-${{ matrix.id }}, path: test-results }
+        with: { name: 'traces-${{ matrix.id }}', path: test-results }
 
   report:
     name: Publish report
